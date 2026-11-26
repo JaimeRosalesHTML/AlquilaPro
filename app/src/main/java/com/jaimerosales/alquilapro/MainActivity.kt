@@ -42,7 +42,7 @@ import android.net.Uri
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 
-
+// Main activity that launches the AlquilaPro application
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,7 +110,7 @@ fun AlquilaProApp() {
         }
     }
 }
-
+// Displays the dashboard with an overview of rental income and properties
 @Composable
 fun DashboardScreen(innerPadding: PaddingValues) {
     val context = LocalContext.current
@@ -188,7 +188,7 @@ fun DashboardScreen(innerPadding: PaddingValues) {
         }
     }
 }
-
+// Displays the list of rental properties and allows users to add new properties
 @Composable
 fun PropertiesScreen(innerPadding: PaddingValues) {
     var showAddPropertyForm by remember { mutableStateOf(false) }
@@ -278,7 +278,7 @@ fun PropertiesScreen(innerPadding: PaddingValues) {
         }
     }
 }
-
+// Reusable card that displays property details and provides a location button
 @Composable
 fun PropertyCard(
     name: String,
@@ -322,6 +322,7 @@ fun PropertyCard(
         }
     }
 }
+// Displays rental payment information for the properties
 @Composable
 fun PaymentsScreen(innerPadding: PaddingValues) {
     Column(

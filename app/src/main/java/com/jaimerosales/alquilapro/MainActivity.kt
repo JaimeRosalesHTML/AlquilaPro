@@ -41,6 +41,11 @@ import android.content.Intent
 import android.net.Uri
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import androidx.compose.runtime.DisposableEffect
 
 // Main activity that launches the AlquilaPro application
 class MainActivity : ComponentActivity() {
@@ -114,6 +119,55 @@ fun AlquilaProApp() {
 @Composable
 fun DashboardScreen(innerPadding: PaddingValues) {
     val context = LocalContext.current
+    // State that changes when the phone detects a shake
+    var shakeCount by remember { mutableStateOf(0) }
+
+    val sensorManager = context.getSystemService(Context.SENSOR_SERVICE)
+            as SensorManager
+
+    DisposableEffect(sensorManager) {
+
+        val accelerometer = sensorManager.getDefaultSensor(
+            Sensor.TYPE_ACCELEROMETER
+        )
+
+        val sensorListener = object : SensorEventListener {
+
+            override fun onSensorChanged(event: SensorEvent) {
+                val x = event.values[0]
+                val y = event.values[1]
+                val z = event.values[2]
+
+                // Detect strong movement when the phone is shaken
+                val acceleration = kotlin.math.sqrt(
+                    x * x + y * y + z * z
+                )
+
+                if (acceleration > 15) {
+                    shakeCount++
+                }
+            }
+
+            override fun onAccuracyChanged(
+                sensor: Sensor?,
+                accuracy: Int
+            ) {
+                // No action needed when sensor accuracy changes
+            }
+        }
+
+        if (accelerometer != null) {
+            sensorManager.registerListener(
+                sensorListener,
+                accelerometer,
+                SensorManager.SENSOR_DELAY_NORMAL
+            )
+        }
+
+        onDispose {
+            sensorManager.unregisterListener(sensorListener)
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()

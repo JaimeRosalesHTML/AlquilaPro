@@ -119,7 +119,7 @@ fun AlquilaProApp() {
 @Composable
 fun DashboardScreen(innerPadding: PaddingValues) {
     val context = LocalContext.current
-    // State that changes when the phone detects a shake
+    // State that changes when the phone detects a shake.
     var shakeCount by remember { mutableStateOf(0) }
 
     val sensorManager = context.getSystemService(Context.SENSOR_SERVICE)

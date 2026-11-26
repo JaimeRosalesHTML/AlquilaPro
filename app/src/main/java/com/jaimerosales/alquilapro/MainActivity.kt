@@ -121,6 +121,7 @@ fun DashboardScreen(innerPadding: PaddingValues) {
     val context = LocalContext.current
     // State that changes when the phone detects a shake.
     var shakeCount by remember { mutableStateOf(0) }
+    var isShaking by remember { mutableStateOf(false) }
 
     val sensorManager = context.getSystemService(Context.SENSOR_SERVICE)
             as SensorManager
@@ -143,8 +144,13 @@ fun DashboardScreen(innerPadding: PaddingValues) {
                     x * x + y * y + z * z
                 )
 
-                if (acceleration > 15) {
+                if (acceleration > 20 && !isShaking) {
                     shakeCount++
+                    isShaking = true
+                }
+
+                if (acceleration < 12) {
+                    isShaking = false
                 }
             }
 
@@ -229,6 +235,36 @@ fun DashboardScreen(innerPadding: PaddingValues) {
                 )
             }
         }
+        // Displays feedback from the phone's accelerometer sensor
+        Card(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp)
+            ) {
+                Text(
+                    text = "Motion Sensor",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "Shakes detected: $shakeCount",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+
+                Text(
+                    text = if (shakeCount > 0) {
+                        "Motion detected! Sensor is working."
+                    } else {
+                        "Shake your phone to test the sensor."
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(

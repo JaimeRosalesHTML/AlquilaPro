@@ -47,6 +47,8 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 
 // Main activity that launches the AlquilaPro application
 class MainActivity : ComponentActivity() {
@@ -65,6 +67,17 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AlquilaProApp() {
     var selectedScreen by remember { mutableStateOf("Dashboard") }
+
+    // Shared property list for all screens
+    var properties by remember {
+        mutableStateOf(
+            listOf(
+                Triple("City Centre Apartment", "Dublin City Centre", "€1,200 / month"),
+                Triple("Riverside Studio", "Malahide", "€850 / month"),
+                Triple("Malahide House", "Malahide", "€1,600 / month")
+            )
+        )
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -110,17 +123,36 @@ fun AlquilaProApp() {
     ) { innerPadding ->
 
         when (selectedScreen) {
-            "Dashboard" -> DashboardScreen(innerPadding)
-            "Properties" -> PropertiesScreen(innerPadding)
+            "Dashboard" -> DashboardScreen(
+                innerPadding = innerPadding,
+                propertyCount = properties.size
+            )
+
+            "Properties" -> PropertiesScreen(
+                innerPadding = innerPadding,
+                properties = properties,
+                onAddProperty = { newProperty ->
+                    properties = properties + newProperty
+                },
+                onDeleteProperty = { index ->
+                    properties = properties.filterIndexed { i, _ -> i != index }
+                }
+            )
+
             "Payments" -> PaymentsScreen(innerPadding)
         }
     }
 }
 // Displays the dashboard with an overview of rental income and properties
+// Displays the dashboard with an overview and sensor feedback
 @Composable
-fun DashboardScreen(innerPadding: PaddingValues) {
+fun DashboardScreen(
+    innerPadding: PaddingValues,
+    propertyCount: Int
+) {
     val context = LocalContext.current
-    // State that changes when the phone detects a shake.
+
+    // State updated when the phone detects a shake
     var shakeCount by remember { mutableStateOf(0) }
     var isShaking by remember { mutableStateOf(false) }
 
@@ -175,6 +207,7 @@ fun DashboardScreen(innerPadding: PaddingValues) {
             sensorManager.unregisterListener(sensorListener)
         }
     }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -231,12 +264,13 @@ fun DashboardScreen(innerPadding: PaddingValues) {
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "3 Properties",
+                    text = "$propertyCount ${if (propertyCount == 1) "Property" else "Properties"}",
                     style = MaterialTheme.typography.headlineSmall
                 )
             }
         }
-        // Displays feedback from the phone's accelerometer sensor
+
+        // Displays feedback from the phone's accelerometer
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -279,25 +313,16 @@ fun DashboardScreen(innerPadding: PaddingValues) {
         }
     }
 }
-// Displays the list of properties and allows users to add new ones
+// Displays properties and allows users to add and delete them
 @Composable
-fun PropertiesScreen(innerPadding: PaddingValues) {
-
-    // Stores the properties displayed on the screen
-    var properties by remember {
-        mutableStateOf(
-            listOf(
-                Triple("City Centre Apartment", "Dublin City Centre", "€1,200 / month"),
-                Triple("Riverside Studio", "Malahide", "€850 / month"),
-                Triple("Malahide House", "Malahide", "€1,600 / month")
-            )
-        )
-    }
-
-    // Controls whether the add property popup is visible
+fun PropertiesScreen(
+    innerPadding: PaddingValues,
+    properties: List<Triple<String, String, String>>,
+    onAddProperty: (Triple<String, String, String>) -> Unit,
+    onDeleteProperty: (Int) -> Unit
+) {
     var showAddPropertyForm by remember { mutableStateOf(false) }
 
-    // Stores the information entered by the user
     var propertyName by remember { mutableStateOf("") }
     var propertyLocation by remember { mutableStateOf("") }
     var propertyRent by remember { mutableStateOf("") }
@@ -342,26 +367,24 @@ fun PropertiesScreen(innerPadding: PaddingValues) {
             confirmButton = {
                 TextButton(
                     onClick = {
-                        // Only save if all fields contain information
                         if (
                             propertyName.isNotBlank() &&
                             propertyLocation.isNotBlank() &&
                             propertyRent.isNotBlank() &&
                             propertyRent.toDoubleOrNull() != null
                         ) {
-                            // Add the new property to the list
-                            properties = properties + Triple(
-                                propertyName,
-                                propertyLocation,
-                                "€$propertyRent / month"
+                            onAddProperty(
+                                Triple(
+                                    propertyName,
+                                    propertyLocation,
+                                    "€$propertyRent / month"
+                                )
                             )
 
-                            // Clear the form
                             propertyName = ""
                             propertyLocation = ""
                             propertyRent = ""
 
-                            // Close the popup
                             showAddPropertyForm = false
                         }
                     }
@@ -381,11 +404,12 @@ fun PropertiesScreen(innerPadding: PaddingValues) {
         )
     }
 
-    // Main properties screen
+    // Correctly sized scrollable properties screen
     Column(
         modifier = Modifier
-            .fillMaxSize()
             .padding(innerPadding)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
         Text(
@@ -395,7 +419,6 @@ fun PropertiesScreen(innerPadding: PaddingValues) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Opens the add property popup
         Button(
             onClick = {
                 showAddPropertyForm = true
@@ -407,24 +430,28 @@ fun PropertiesScreen(innerPadding: PaddingValues) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Display all properties stored in the list
-        properties.forEach { property ->
+        properties.forEachIndexed { index, property ->
             PropertyCard(
                 name = property.first,
                 location = property.second,
-                rent = property.third
+                rent = property.third,
+                onDelete = {
+                    onDeleteProperty(index)
+                }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
-// Reusable card that displays property details and provides a location button
+
+// Reusable card displaying property details, location and delete option
 @Composable
 fun PropertyCard(
     name: String,
     location: String,
-    rent: String
+    rent: String,
+    onDelete: () -> Unit
 ) {
     val context = LocalContext.current
 
@@ -451,6 +478,7 @@ fun PropertyCard(
                 style = MaterialTheme.typography.titleMedium
             )
 
+            // Opens the location in a maps application
             TextButton(
                 onClick = {
                     val uri = Uri.parse("geo:0,0?q=${Uri.encode(location)}")
@@ -460,9 +488,19 @@ fun PropertyCard(
             ) {
                 Text("View Location")
             }
+
+            // Deletes this property
+            TextButton(
+                onClick = onDelete
+            ) {
+                Text("Delete Property")
+            }
         }
     }
 }
+
+
+
 // Displays rental payment information for the properties
 @Composable
 fun PaymentsScreen(innerPadding: PaddingValues) {

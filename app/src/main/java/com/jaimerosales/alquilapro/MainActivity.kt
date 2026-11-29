@@ -46,6 +46,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.AlertDialog
 
 // Main activity that launches the AlquilaPro application
 class MainActivity : ComponentActivity() {
@@ -278,10 +279,109 @@ fun DashboardScreen(innerPadding: PaddingValues) {
         }
     }
 }
-// Displays the list of rental properties and allows users to add new properties
+// Displays the list of properties and allows users to add new ones
 @Composable
 fun PropertiesScreen(innerPadding: PaddingValues) {
+
+    // Stores the properties displayed on the screen
+    var properties by remember {
+        mutableStateOf(
+            listOf(
+                Triple("City Centre Apartment", "Dublin City Centre", "€1,200 / month"),
+                Triple("Riverside Studio", "Malahide", "€850 / month"),
+                Triple("Malahide House", "Malahide", "€1,600 / month")
+            )
+        )
+    }
+
+    // Controls whether the add property popup is visible
     var showAddPropertyForm by remember { mutableStateOf(false) }
+
+    // Stores the information entered by the user
+    var propertyName by remember { mutableStateOf("") }
+    var propertyLocation by remember { mutableStateOf("") }
+    var propertyRent by remember { mutableStateOf("") }
+
+    // Popup for adding a new property
+    if (showAddPropertyForm) {
+        AlertDialog(
+            onDismissRequest = {
+                showAddPropertyForm = false
+            },
+            title = {
+                Text("Add New Property")
+            },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = propertyName,
+                        onValueChange = { propertyName = it },
+                        label = { Text("Property name") },
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = propertyLocation,
+                        onValueChange = { propertyLocation = it },
+                        label = { Text("Location") },
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = propertyRent,
+                        onValueChange = { propertyRent = it },
+                        label = { Text("Monthly rent (€)") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        // Only save if all fields contain information
+                        if (
+                            propertyName.isNotBlank() &&
+                            propertyLocation.isNotBlank() &&
+                            propertyRent.isNotBlank() &&
+                            propertyRent.toDoubleOrNull() != null
+                        ) {
+                            // Add the new property to the list
+                            properties = properties + Triple(
+                                propertyName,
+                                propertyLocation,
+                                "€$propertyRent / month"
+                            )
+
+                            // Clear the form
+                            propertyName = ""
+                            propertyLocation = ""
+                            propertyRent = ""
+
+                            // Close the popup
+                            showAddPropertyForm = false
+                        }
+                    }
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showAddPropertyForm = false
+                    }
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    // Main properties screen
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -295,8 +395,11 @@ fun PropertiesScreen(innerPadding: PaddingValues) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        // Opens the add property popup
         Button(
-            onClick = { showAddPropertyForm = true },
+            onClick = {
+                showAddPropertyForm = true
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Add Property")
@@ -304,67 +407,15 @@ fun PropertiesScreen(innerPadding: PaddingValues) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        PropertyCard(
-            name = "City Centre Apartment",
-            location = "Dublin City Centre",
-            rent = "€1,200 / month"
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        PropertyCard(
-            name = "Riverside Studio",
-            location = "Malahide",
-            rent = "€850 / month"
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        PropertyCard(
-            name = "Malahide House",
-            location = "Malahide",
-            rent = "€1,600 / month"
-        )
-        if (showAddPropertyForm) {
-            var propertyName by remember { mutableStateOf("") }
-            Text(
-                text = "Add New Property",
-                style = MaterialTheme.typography.titleLarge
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = propertyName,
-                onValueChange = { propertyName = it },
-                label = { Text("Property name") }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            var propertyLocation by remember { mutableStateOf("") }
-            var propertyRent by remember { mutableStateOf("") }
-            OutlinedTextField(
-                value = propertyLocation,
-                onValueChange = { propertyLocation = it },
-                label = { Text("Location") }
+        // Display all properties stored in the list
+        properties.forEach { property ->
+            PropertyCard(
+                name = property.first,
+                location = property.second,
+                rent = property.third
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = propertyRent,
-                onValueChange = { propertyRent = it },
-                label = { Text("Monthly rent") }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
-                onClick = { showAddPropertyForm = false },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Save Property"
-                )
-            }
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }

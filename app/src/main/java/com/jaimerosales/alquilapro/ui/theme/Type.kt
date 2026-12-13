@@ -1,34 +1,27 @@
 package com.jaimerosales.alquilapro.ui.theme
 
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
+// Start from the Material defaults and only tweak what we need
+private val BaseTypography = Typography()
+
+// Serif headlines give it more of a property / real estate feel,
+// body text stays the normal sans-serif so it's easy to read.
 val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
+    headlineLarge = BaseTypography.headlineLarge.copy(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.SemiBold
     ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+    headlineMedium = BaseTypography.headlineMedium.copy(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.SemiBold
+    ),
+    headlineSmall = BaseTypography.headlineSmall.copy(
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.SemiBold
+    ),
+    titleLarge = BaseTypography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = BaseTypography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
 )

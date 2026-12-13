@@ -32,9 +32,9 @@ fun AlquilaProApp(viewModel: PropertyViewModel = viewModel()) {
     // rememberSaveable so we stay on the same tab if the phone is rotated
     var selectedScreen by rememberSaveable { mutableStateOf("Dashboard") }
 
-    // Comes straight from the database, so it updates on its own
-    // whenever a property is added or deleted
+    // Both lists come straight from the database and update on their own
     val properties by viewModel.properties.collectAsState()
+    val payments by viewModel.payments.collectAsState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -66,7 +66,7 @@ fun AlquilaProApp(viewModel: PropertyViewModel = viewModel()) {
             "Dashboard" -> DashboardScreen(
                 innerPadding = innerPadding,
                 propertyCount = properties.size,
-                // income is worked out from the saved rents instead of being hardcoded
+                // worked out from the saved rents instead of being hardcoded
                 monthlyIncome = properties.sumOf { it.monthlyRent }
             )
 
@@ -81,7 +81,11 @@ fun AlquilaProApp(viewModel: PropertyViewModel = viewModel()) {
                 }
             )
 
-            "Payments" -> PaymentsScreen(innerPadding)
+            "Payments" -> PaymentsScreen(
+                innerPadding = innerPadding,
+                payments = payments,
+                onSetPaid = { payment, paid -> viewModel.setPaymentPaid(payment, paid) }
+            )
         }
     }
 }

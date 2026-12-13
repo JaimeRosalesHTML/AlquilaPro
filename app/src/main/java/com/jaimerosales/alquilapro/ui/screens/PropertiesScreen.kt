@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,10 +15,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,18 +33,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.jaimerosales.alquilapro.PropertyDetailsActivity
 import com.jaimerosales.alquilapro.data.Property
+import com.jaimerosales.alquilapro.sensors.TiltToScroll
 import java.util.Locale
 
 /**
  * Shows the properties saved in the Room database.
- * The user can add a property with a dialog form or delete an existing one.
+ * The user can add a property with a dialog form, delete one,
+ * or switch on tilt scrolling to move through the list hands-free.
  */
 @Composable
 fun PropertiesScreen(
@@ -50,6 +61,11 @@ fun PropertiesScreen(
     var propertyName by remember { mutableStateOf("") }
     var propertyLocation by remember { mutableStateOf("") }
     var propertyRent by remember { mutableStateOf("") }
+
+    // The list state is shared with the sensor so tilting can move it
+    val listState = rememberLazyListState()
+    var tiltEnabled by rememberSaveable { mutableStateOf(false) }
+    val currentTilt = TiltToScroll(listState = listState, enabled = tiltEnabled)
 
     // Pop-up form for adding a new property
     if (showAddPropertyForm) {
@@ -106,6 +122,7 @@ fun PropertiesScreen(
     // LazyColumn only builds the cards that are actually on screen,
     // so it stays smooth even with a long list
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .padding(innerPadding)
             .fillMaxSize(),
@@ -113,7 +130,34 @@ fun PropertiesScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(text = "My Properties", style = MaterialTheme.typography.headlineMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = "My Properties", style = MaterialTheme.typography.headlineMedium)
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // live reading so you can see the sensor actually doing something
+                    if (tiltEnabled) {
+                        Text(
+                            text = String.format(Locale.UK, "Tilt %.1f", currentTilt),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(onClick = { tiltEnabled = !tiltEnabled }) {
+                        Icon(
+                            imageVector = if (tiltEnabled) Icons.Filled.ScreenRotation
+                            else Icons.Outlined.ScreenRotation,
+                            contentDescription = if (tiltEnabled) "Turn off tilt scrolling"
+                            else "Turn on tilt scrolling",
+                            tint = if (tiltEnabled) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
         item {
             Button(

@@ -34,7 +34,8 @@ import kotlin.math.sqrt
 @Composable
 fun DashboardScreen(
     innerPadding: PaddingValues,
-    propertyCount: Int
+    propertyCount: Int,
+    monthlyIncome: Int
 ) {
     val context = LocalContext.current
 
@@ -128,7 +129,7 @@ fun DashboardScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "€2,450",
+                    text = String.format(java.util.Locale.UK, "€%,d", monthlyIncome),
                     style = MaterialTheme.typography.headlineLarge
                 )
             }

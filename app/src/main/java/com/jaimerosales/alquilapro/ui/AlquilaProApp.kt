@@ -11,30 +11,30 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jaimerosales.alquilapro.ui.screens.DashboardScreen
 import com.jaimerosales.alquilapro.ui.screens.PaymentsScreen
 import com.jaimerosales.alquilapro.ui.screens.PropertiesScreen
 
-
+/**
+ * Main layout of the app: the bottom navigation bar plus whichever
+ * screen is currently selected.
+ */
 @Composable
-fun AlquilaProApp() {
-    var selectedScreen by remember { mutableStateOf("Dashboard") }
+fun AlquilaProApp(viewModel: PropertyViewModel = viewModel()) {
 
-    // Shared property list for all screens
-    var properties by remember {
-        mutableStateOf(
-            listOf(
-                Triple("City Centre Apartment", "Dublin City Centre", "€1,200 / month"),
-                Triple("Riverside Studio", "Malahide", "€850 / month"),
-                Triple("Malahide House", "Malahide", "€1,600 / month")
-            )
-        )
-    }
+    // rememberSaveable so we stay on the same tab if the phone is rotated
+    var selectedScreen by rememberSaveable { mutableStateOf("Dashboard") }
+
+    // Comes straight from the database, so it updates on its own
+    // whenever a property is added or deleted
+    val properties by viewModel.properties.collectAsState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -43,36 +43,19 @@ fun AlquilaProApp() {
                 NavigationBarItem(
                     selected = selectedScreen == "Dashboard",
                     onClick = { selectedScreen = "Dashboard" },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Home,
-                            contentDescription = "Dashboard"
-                        )
-                    },
+                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
                     label = { Text("Dashboard") }
                 )
-
                 NavigationBarItem(
                     selected = selectedScreen == "Properties",
                     onClick = { selectedScreen = "Properties" },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Apartment,
-                            contentDescription = "Properties"
-                        )
-                    },
+                    icon = { Icon(Icons.Default.Apartment, contentDescription = null) },
                     label = { Text("Properties") }
                 )
-
                 NavigationBarItem(
                     selected = selectedScreen == "Payments",
                     onClick = { selectedScreen = "Payments" },
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Payments,
-                            contentDescription = "Payments"
-                        )
-                    },
+                    icon = { Icon(Icons.Default.Payments, contentDescription = null) },
                     label = { Text("Payments") }
                 )
             }
@@ -82,17 +65,19 @@ fun AlquilaProApp() {
         when (selectedScreen) {
             "Dashboard" -> DashboardScreen(
                 innerPadding = innerPadding,
-                propertyCount = properties.size
+                propertyCount = properties.size,
+                // income is worked out from the saved rents instead of being hardcoded
+                monthlyIncome = properties.sumOf { it.monthlyRent }
             )
 
             "Properties" -> PropertiesScreen(
                 innerPadding = innerPadding,
                 properties = properties,
-                onAddProperty = { newProperty ->
-                    properties = properties + newProperty
+                onAddProperty = { name, location, rent ->
+                    viewModel.addProperty(name, location, rent)
                 },
-                onDeleteProperty = { index ->
-                    properties = properties.filterIndexed { i, _ -> i != index }
+                onDeleteProperty = { property ->
+                    viewModel.deleteProperty(property)
                 }
             )
 

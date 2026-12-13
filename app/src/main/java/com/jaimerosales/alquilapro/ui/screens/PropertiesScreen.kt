@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.jaimerosales.alquilapro.PropertyDetailsActivity
 import com.jaimerosales.alquilapro.data.Property
 import java.util.Locale
 
@@ -50,7 +51,7 @@ fun PropertiesScreen(
     var propertyLocation by remember { mutableStateOf("") }
     var propertyRent by remember { mutableStateOf("") }
 
-    // Dialog form for adding a new property
+    // Pop-up form for adding a new property
     if (showAddPropertyForm) {
         AlertDialog(
             onDismissRequest = { showAddPropertyForm = false },
@@ -76,7 +77,7 @@ fun PropertiesScreen(
                         onValueChange = { propertyRent = it },
                         label = { Text("Monthly rent (€)") },
                         singleLine = true,
-                        // Shows a numeric keyboard for the rent field
+                        // number pad, since rent is always a number
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
                 }
@@ -84,7 +85,7 @@ fun PropertiesScreen(
             confirmButton = {
                 TextButton(onClick = {
                     val rent = propertyRent.toIntOrNull()
-                    // Only save when every field is valid
+                    // don't save anything until all the fields make sense
                     if (propertyName.isNotBlank() && propertyLocation.isNotBlank() &&
                         rent != null && rent > 0
                     ) {
@@ -102,8 +103,8 @@ fun PropertiesScreen(
         )
     }
 
-    // LazyColumn only draws the cards visible on screen,
-    // which is more efficient than a normal scrolling Column.
+    // LazyColumn only builds the cards that are actually on screen,
+    // so it stays smooth even with a long list
     LazyColumn(
         modifier = Modifier
             .padding(innerPadding)
@@ -120,7 +121,7 @@ fun PropertiesScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Add Property") }
         }
-        // key = id lets Compose redraw only the card that changed
+        // using the id as key means only the changed card gets redrawn
         items(properties, key = { it.id }) { property ->
             PropertyCard(property = property, onDelete = { onDeleteProperty(property) })
         }
@@ -128,8 +129,8 @@ fun PropertiesScreen(
 }
 
 /**
- * Card showing one property, with a button to open its location in a
- * maps app (implicit intent) and a button to delete it.
+ * One property in the list. "View Details" opens the details screen,
+ * "View Location" goes straight to a maps app.
  */
 @Composable
 fun PropertyCard(property: Property, onDelete: () -> Unit) {
@@ -145,13 +146,20 @@ fun PropertyCard(property: Property, onDelete: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium
             )
 
-            // Implicit intent: Android chooses an installed app able to show a location
+            // Explicit intent: we name the exact Activity to open,
+            // and send the property id along with it
+            TextButton(onClick = {
+                val intent = Intent(context, PropertyDetailsActivity::class.java)
+                intent.putExtra(PropertyDetailsActivity.EXTRA_PROPERTY_ID, property.id)
+                context.startActivity(intent)
+            }) { Text("View Details") }
+
+            // Implicit intent: Android picks an installed maps app
             TextButton(onClick = {
                 val uri = Uri.parse("geo:0,0?q=${Uri.encode(property.location)}")
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                 } catch (e: ActivityNotFoundException) {
-                    // No maps app installed: show a message instead of crashing
                     Toast.makeText(context, "No maps app found", Toast.LENGTH_SHORT).show()
                 }
             }) { Text("View Location") }

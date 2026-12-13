@@ -6,16 +6,21 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 /**
- * The app's local SQLite database, saved on the device as "alquilapro.db".
- * Only one instance is created (singleton) because opening a database is expensive.
+ * The app's local SQLite database, saved on the phone as "alquilapro.db".
+ * Only one copy is ever created (singleton) since opening a database is expensive.
  */
-@Database(entities = [Property::class], version = 1, exportSchema = false)
+@Database(
+    entities = [Property::class, Payment::class],
+    version = 2, // bumped from 1 when the payments table was added
+    exportSchema = false
+)
 abstract class AlquilaProDatabase : RoomDatabase() {
 
     abstract fun propertyDao(): PropertyDao
+    abstract fun paymentDao(): PaymentDao
 
     companion object {
-        @Volatile // makes the instance immediately visible to all threads
+        @Volatile // makes sure every thread sees the same instance straight away
         private var instance: AlquilaProDatabase? = null
 
         fun getInstance(context: Context): AlquilaProDatabase =
@@ -25,8 +30,8 @@ abstract class AlquilaProDatabase : RoomDatabase() {
                     AlquilaProDatabase::class.java,
                     "alquilapro.db"
                 )
-                    // During development, if the table structure changes,
-                    // recreate the database instead of crashing.
+                    // While still developing: if the tables change, start fresh
+                    // instead of crashing. A real release would use a proper migration.
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }

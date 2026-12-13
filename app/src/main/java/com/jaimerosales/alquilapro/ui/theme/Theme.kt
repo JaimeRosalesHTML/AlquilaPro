@@ -1,57 +1,51 @@
 package com.jaimerosales.alquilapro.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
+// Light theme only for now. Dynamic colour is switched off on purpose -
+// on Android 12+ it would swap our colours for the user's wallpaper colours.
+private val AlquilaProColors = lightColorScheme(
+    primary = Navy900,
+    onPrimary = Ivory,
+    primaryContainer = Navy100,
+    onPrimaryContainer = Navy900,
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
+    secondary = Terracotta,
     onSecondary = Color.White,
+    secondaryContainer = TerracottaLight,
+    onSecondaryContainer = TerracottaDark,
+
+    tertiary = PaidGreen,
     onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+
+    error = ErrorRed,
+
+    background = Ivory,
+    onBackground = Navy900,
+    surface = Ivory,
+    onSurface = Navy900,
+    surfaceVariant = Cream,
+    onSurfaceVariant = InkMuted,
+
+    // Cards and the bottom bar use these
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = CardWhite,
+    surfaceContainer = Cream,
+    surfaceContainerHigh = CardWhite,
+    surfaceContainerHighest = CardWhite,
+
+    outline = OutlineGrey,
+    outlineVariant = Sand
 )
 
+/** Wraps every screen so they all share the same colours and fonts. */
 @Composable
-fun AlquilaProTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
-) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
+fun AlquilaProTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = AlquilaProColors,
         typography = Typography,
         content = content
     )
